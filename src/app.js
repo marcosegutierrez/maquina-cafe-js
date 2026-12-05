@@ -13,6 +13,11 @@ import { swaggerSpec } from "./docs/swagger.js";
 
 const app = express();
 
+export const sessionStore = MongoStore.create({
+    mongoUrl: config.MONGO_URL,
+    autoRemove: process.env.NODE_ENV === "test" ? "disabled" : "native"
+});
+
 app
     .use(express.json())
     .use(express.urlencoded({ extended: true }))
@@ -21,9 +26,7 @@ app
         secret: config.SECRET_KEY,
         resave: false,
         saveUninitialized: false,
-        store: MongoStore.create({
-            mongoUrl: config.MONGO_URL
-        }),
+        store: sessionStore,
         cookie: {
             maxAge: 1000 * 60 * 10, // 10 min
             httpOnly: true
