@@ -1,4 +1,5 @@
 import { jest, describe, test, expect, afterAll, beforeEach } from "@jest/globals";
+import { createAuthenticatedAgent } from "./helpers/auth.helper.js";
 
 const mockUserLogin = jest.fn();
 const mockUserLoginValidator = jest.fn();
@@ -38,8 +39,7 @@ jest.unstable_mockModule(
     })
 );
 
-const { default: app } = await import("../src/app.js");
-const { sessionStore } = await import("../src/app.js");
+const { default: app, sessionStore } = await import("../src/app.js");
 const request = (await import("supertest")).default;
 
 describe("POST /api/v1/orders", () => {
@@ -82,23 +82,9 @@ describe("POST /api/v1/orders", () => {
 
         mockCreateOrder.mockResolvedValue(mockOrder);
 
-        const agent = request.agent(app);
+        const agent = await createAuthenticatedAgent(app);
 
-        // Primer paso: solicitar login
-        await agent
-            .post("/api/v1/users/login")
-            .send({
-                email: "usuario@test.com"
-            });
-
-        // Segundo paso: validar código
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({
-                access_code: 123456
-            });
-
-        // Tercer paso: crear orden autenticado
+        // Crear orden autenticado
         const response = await agent
             .post("/api/v1/orders")
             .send({
@@ -203,15 +189,7 @@ describe("GET /api/v1/orders", () => {
             data: []
         });
 
-        const agent = request.agent(app);
-
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "usuario@test.com" });
-
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
+        const agent = await createAuthenticatedAgent(app);
 
         const response = await agent
             .get("/api/v1/orders");
@@ -242,15 +220,7 @@ describe("GET /api/v1/orders", () => {
             data: []
         });
 
-        const agent = request.agent(app);
-
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "usuario@test.com" });
-
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
+        const agent = await createAuthenticatedAgent(app);
 
         const response = await agent
             .get("/api/v1/orders?page=2&limit=10&sort=timestamp");
@@ -276,15 +246,7 @@ describe("GET /api/v1/orders", () => {
             role: "user"
         });
 
-        const agent = request.agent(app);
-
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "usuario@test.com" });
-
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
+        const agent = await createAuthenticatedAgent(app);
 
         const response = await agent
             .get("/api/v1/orders?page=0");

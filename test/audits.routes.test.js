@@ -1,5 +1,5 @@
-
 import { jest, describe, test, expect, afterAll, beforeEach } from "@jest/globals";
+import { createAuthenticatedAgent } from "./helpers/auth.helper.js";
 
 const mockUserLogin = jest.fn();
 const mockUserLoginValidator = jest.fn();
@@ -33,8 +33,7 @@ jest.unstable_mockModule(
     })
 );
 
-const { default: app } = await import("../src/app.js");
-const { sessionStore } = await import("../src/app.js");
+const { default: app, sessionStore } = await import("../src/app.js");
 const request = (await import("supertest")).default;
 
 describe("GET /api/v1/audits", () => {
@@ -60,19 +59,9 @@ describe("GET /api/v1/audits", () => {
             role: "user"
         });
 
-        const agent = request.agent(app);
+        const agent = await createAuthenticatedAgent(app);
 
-        // Primer paso: solicitar login
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "usuario@test.com" });
-
-        // Segundo paso: validar código
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
-
-        // Tercer paso: intentar consultar auditorías
+        // Intentar consultar auditorías
         const response = await agent
             .get("/api/v1/audits");
 
@@ -111,15 +100,7 @@ describe("GET /api/v1/audits", () => {
 
         mockGetAuditsLogs.mockResolvedValue(mockLogs);
 
-        const agent = request.agent(app);
-
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "admin@test.com" });
-
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
+        const agent = await createAuthenticatedAgent(app, "admin@test.com");
 
         const response = await agent
             .get("/api/v1/audits");
@@ -153,15 +134,7 @@ describe("GET /api/v1/audits", () => {
 
         mockGetAuditsLogs.mockResolvedValue([]);
 
-        const agent = request.agent(app);
-
-        await agent
-            .post("/api/v1/users/login")
-            .send({ email: "admin@test.com" });
-
-        await agent
-            .post("/api/v1/users/login-validator")
-            .send({ access_code: 123456 });
+        const agent = await createAuthenticatedAgent(app, "admin@test.com");
 
         const response = await agent
             .get("/api/v1/audits?page=2&limit=5&sort=createdAt");
